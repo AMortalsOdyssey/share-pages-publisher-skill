@@ -121,6 +121,7 @@ Default goal: desktop users get the full interactive slide/app experience; mobil
 1. Package the full app, not just the exported HTML.
    - Build the app from its real source, then copy `index.html` plus every required JS, CSS, font, image, and media asset into `$SHARE_PAGES_REPO/.share-pages/generated/<slug>/`.
    - Fix root-absolute asset paths such as `/assets/...` so they resolve under the Share Pages article path. Prefer relative paths plus a correct `<base href="<target-path>">`.
+   - For OpenSlide public decks, remove or hide app-internal home/back links that point to `/`; do not expose the Draft/Themes/Assets slide browser in a shared deck.
    - Register the stable route in Share Pages KV with `npm run import:document -- --type html --path <target-path> --r2-prefix <shared-prefix>`.
    - Upload all companion assets under the same R2 prefix. The import command uploads the HTML and favicon only; it does not automatically upload arbitrary app assets.
 2. Add a mobile lightweight reader unless the deck is already proven small and mobile-friendly.
@@ -131,6 +132,7 @@ Default goal: desktop users get the full interactive slide/app experience; mobil
 3. Verify both runtimes.
    - `curl` the public page and at least one JS/CSS/image asset.
    - Use Playwright or an equivalent browser check for desktop: title visible, page count visible, next/arrow changes to `p=2`, and no HTTP errors.
+   - For OpenSlide, verify there is no visible top-left home/back link to `/` in the published deck.
    - Use a mobile viewport or device profile: title visible, next button works, page changes to `p=2`, no HTTP errors, and the heavy desktop JS/CSS are not requested.
    - Inspect package size. If the desktop runtime is large, the mobile path must avoid loading it.
 4. Be precise about what changed.
