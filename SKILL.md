@@ -1,6 +1,6 @@
 ---
 name: share-pages-publisher
-description: Publish conversation summaries, Markdown, HTML, SVG, Mermaid diagrams, and generated documents to a Share Pages Cloudflare Worker. Use when the user asks to summarize context and upload it, create a Markdown or HTML share link, make a public or encrypted sharing page, or publish a local document to Share Pages.
+description: Publish conversation summaries, Markdown, HTML, SVG, Mermaid diagrams, generated documents, slide decks, and frontend app artifacts to a Share Pages Cloudflare Worker. Use when the user asks to summarize context and upload it, create a Markdown/HTML/slides share link, make a public or encrypted sharing page, or publish a local document to Share Pages.
 metadata:
   short-description: Publish docs to Share Pages
 ---
@@ -60,6 +60,7 @@ For speed, `--transport auto` can use the Cloudflare API when local `CLOUDFLARE_
 3. Build a shareable artifact.
    - Prefer raw source storage plus runtime preview for Markdown, SVG, Mermaid, and text.
    - Use HTML directly for existing HTML.
+   - For slide decks or frontend slide apps, follow the "Slide/App Publishing" workflow below instead of uploading only a static export.
    - Use `scripts/render-markdown-html.mjs` only when the user explicitly asks for an HTML artifact.
 4. Sanitize before upload.
    - Remove local absolute paths, file URLs, tokens, secrets, raw tool output, hidden reasoning, private service URLs, and sensitive customer data.
@@ -110,6 +111,32 @@ Examples:
 - Slug: short descriptive ASCII slug when possible.
 - ID: stable and unique. Prefer `<slug>-<date-or-source-id>` when the source has a date or sequence; otherwise let the import script append a content hash.
 - Path: `/<project-slug>/<category-slug>/<id>/` unless the user specifies a different folder.
+
+## Slide/App Publishing
+
+Use this workflow when publishing OpenSlide, frontend-slides, HTML slide decks, or any frontend app where the user expects the share link to behave like the local preview.
+
+Default goal: desktop users get the full interactive slide/app experience; mobile users get a lightweight reader that is fast and stable in Safari and weak networks.
+
+1. Package the full app, not just the exported HTML.
+   - Build the app from its real source, then copy `index.html` plus every required JS, CSS, font, image, and media asset into `$SHARE_PAGES_REPO/.share-pages/generated/<slug>/`.
+   - Fix root-absolute asset paths such as `/assets/...` so they resolve under the Share Pages article path. Prefer relative paths plus a correct `<base href="<target-path>">`.
+   - Register the stable route in Share Pages KV with `npm run import:document -- --type html --path <target-path> --r2-prefix <shared-prefix>`.
+   - Upload all companion assets under the same R2 prefix. The import command uploads the HTML and favicon only; it does not automatically upload arbitrary app assets.
+2. Add a mobile lightweight reader unless the deck is already proven small and mobile-friendly.
+   - Reuse exported slide images when available; otherwise render each slide to images before publishing.
+   - Convert mobile images to compressed WebP, normally around 1280x720 and quality 80-85 for 16:9 decks.
+   - In the published HTML entry, detect coarse/small mobile browsers and avoid loading the heavy desktop runtime. Serve a tiny reader with the slide images, previous/next controls, swipe or tap navigation, and `?p=<page>` state.
+   - Keep desktop behavior intact: desktop should still load the full slide/app runtime when that is the intended experience.
+3. Verify both runtimes.
+   - `curl` the public page and at least one JS/CSS/image asset.
+   - Use Playwright or an equivalent browser check for desktop: title visible, page count visible, next/arrow changes to `p=2`, and no HTTP errors.
+   - Use a mobile viewport or device profile: title visible, next button works, page changes to `p=2`, no HTTP errors, and the heavy desktop JS/CSS are not requested.
+   - Inspect package size. If the desktop runtime is large, the mobile path must avoid loading it.
+4. Be precise about what changed.
+   - If only R2/KV/HTML artifacts changed, say that no Share Pages Worker code or source app code was changed.
+   - If Cloudflare zone settings or Worker code were not deployed because the token lacks permissions, do not claim those optimizations were applied.
+   - For mainland China access, first reduce payload and cache static assets. Do not imply ordinary Cloudflare global networking equals China Network acceleration; China Network requires separate Cloudflare/ICP setup.
 
 ## Markdown Compatibility Rendering
 

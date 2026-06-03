@@ -1,7 +1,7 @@
 interface:
   display_name: "Share Pages Publisher"
-  short_description: "Publish sanitized docs to Share Pages"
+  short_description: "Publish docs and slides to Share Pages"
   brand_color: "#0F766E"
-  default_prompt: "Use $share-pages-publisher to turn this context into a sanitized Share Pages link."
+  default_prompt: "Use $share-pages-publisher to turn this context or slide deck into a sanitized Share Pages link."
 policy:
   allow_implicit_invocation: true
